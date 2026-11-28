@@ -136,24 +136,28 @@ public class DiarioService
         {
             var frequenciasMes = frequencias.Where(f => f.Data.Month == mes).ToList();
             var dias = new Dictionary<int, bool?>();
+            var diasJustificados = new List<int>();
 
             foreach (var f in frequenciasMes)
             {
                 var fa = f.FrequenciaAlunos.FirstOrDefault(x => x.AlunoId == alunoId);
                 dias[f.Data.Day] = fa?.Presente;
+                if (fa is { Presente: false, Justificada: true })
+                    diasJustificados.Add(f.Data.Day);
             }
 
-            var totalFaltasMes = dias.Values.Count(v => v == false);
+            var totalFaltasMes = dias.Values.Count(v => v == false) - diasJustificados.Count;
 
-            return new FrequenciaMesDto(mes, mesesNome[mes], dias, totalFaltasMes);
-        });
+            return new FrequenciaMesDto(mes, mesesNome[mes], dias, totalFaltasMes, diasJustificados, diasJustificados.Count);
+        }).ToList();
 
         var totalFaltas = meses.Sum(m => m.TotalFaltas);
+        var totalJustificadas = meses.Sum(m => m.TotalJustificadas);
         var totalDias = frequencias.Count;
         var percentual = totalDias > 0
             ? Math.Round((decimal)(totalDias - totalFaltas) / totalDias * 100, 2)
             : 0;
 
-        return new GridFrequenciaDto(meses, totalFaltas, percentual);
+        return new GridFrequenciaDto(meses, totalFaltas, percentual, totalJustificadas);
     }
 }

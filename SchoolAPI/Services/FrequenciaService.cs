@@ -47,13 +47,15 @@ public class FrequenciaService
                 {
                     fa.Presente = item.Presente;
                     fa.Observacao = item.Observacao;
+                    fa.Justificada = !item.Presente && (item.Justificada ?? fa.Justificada);
                 }
                 else
                     existente.FrequenciaAlunos.Add(new FrequenciaAluno
                     {
                         AlunoId = item.AlunoId,
                         Presente = item.Presente,
-                        Observacao = item.Observacao
+                        Observacao = item.Observacao,
+                        Justificada = !item.Presente && (item.Justificada ?? false)
                     });
             }
 
@@ -71,12 +73,33 @@ public class FrequenciaService
             {
                 AlunoId = a.AlunoId,
                 Presente = a.Presente,
-                Observacao = a.Observacao
+                Observacao = a.Observacao,
+                Justificada = !a.Presente && (a.Justificada ?? false)
             }).ToList()
         };
 
         var created = await _repository.CreateAsync(frequencia);
         return Map(created);
+    }
+
+    // Justifica (ou desfaz a justificativa de) uma falta já lançada.
+    public async Task<FrequenciaResponseDto> JustificarFaltaAsync(JustificarFaltaRequestDto dto)
+    {
+        var frequencia = await _repository.GetByTurmaEDataAsync(dto.TurmaId, dto.Data)
+            ?? throw new ArgumentException("Não há chamada lançada para essa turma nessa data.");
+
+        var fa = frequencia.FrequenciaAlunos.FirstOrDefault(x => x.AlunoId == dto.AlunoId)
+            ?? throw new ArgumentException("Aluno não encontrado na chamada dessa data.");
+
+        if (fa.Presente)
+            throw new ArgumentException("O aluno está marcado como presente nessa data.");
+
+        fa.Justificada = dto.Justificada;
+        if (dto.Observacao != null)
+            fa.Observacao = dto.Observacao;
+
+        var updated = await _repository.UpdateAsync(frequencia);
+        return Map(updated);
     }
 
     // Calcula frequência de um aluno em uma turma/ano
@@ -88,7 +111,7 @@ public class FrequenciaService
 
         var diasPresente = frequencias
             .SelectMany(f => f.FrequenciaAlunos)
-            .Count(fa => fa.AlunoId == alunoId && fa.Presente);
+            .Count(fa => fa.AlunoId == alunoId && (fa.Presente || fa.Justificada));
 
         return Math.Round((decimal)diasPresente / totalDias * 100, 2);
     }
@@ -101,7 +124,8 @@ public class FrequenciaService
             fa.AlunoId,
             fa.Aluno?.Nome ?? "",
             fa.Presente,
-            fa.Observacao
+            fa.Observacao,
+            fa.Justificada
         )).ToList()
     );
 }

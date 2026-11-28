@@ -4,7 +4,8 @@ public record FrequenciaAlunoResponseDto(
     int AlunoId,
     string AlunoNome,
     bool Presente,
-    string? Observacao
+    string? Observacao,
+    bool Justificada
 );
 
 public record FrequenciaResponseDto(

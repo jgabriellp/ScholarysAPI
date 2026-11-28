@@ -212,6 +212,9 @@ namespace SchoolAPI.Migrations
                     b.Property<int>("FrequenciaId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Justificada")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Observacao")
                         .HasColumnType("text");
 

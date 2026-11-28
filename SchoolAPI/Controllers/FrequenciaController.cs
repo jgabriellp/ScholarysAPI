@@ -51,6 +51,21 @@ public class FrequenciaController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("justificar")]
+    [Authorize(Roles = "Admin,Diretor,Coordenador,Professor")]
+    public async Task<IActionResult> JustificarFalta([FromBody] JustificarFaltaRequestDto dto)
+    {
+        try
+        {
+            var result = await _service.JustificarFaltaAsync(dto);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("aluno/{alunoId}/turma/{turmaId}/ano/{anoLetivoId}")]
     public async Task<IActionResult> CalcularFrequencia(int alunoId, int turmaId, int anoLetivoId)
     {
