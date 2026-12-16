@@ -135,6 +135,9 @@ namespace SchoolAPI.Migrations
                     b.Property<DateOnly>("Data")
                         .HasColumnType("date");
 
+                    b.Property<bool>("Recuperacao")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Segmento")
                         .IsRequired()
                         .HasColumnType("text");

@@ -11,19 +11,22 @@ public class DiarioService
     private readonly INotaRepository _notaRepository;
     private readonly IDesenvolvimentoMaternalRepository _desenvolvimentoRepository;
     private readonly IDisciplinaRepository _disciplinaRepository;
+    private readonly IDiaLetivoRepository _diaLetivoRepository;
 
     public DiarioService(
         IAlunoRepository alunoRepository,
         IFrequenciaRepository frequenciaRepository,
         INotaRepository notaRepository,
         IDesenvolvimentoMaternalRepository desenvolvimentoRepository,
-        IDisciplinaRepository disciplinaRepository)
+        IDisciplinaRepository disciplinaRepository,
+        IDiaLetivoRepository diaLetivoRepository)
     {
         _alunoRepository = alunoRepository;
         _frequenciaRepository = frequenciaRepository;
         _notaRepository = notaRepository;
         _desenvolvimentoRepository = desenvolvimentoRepository;
         _disciplinaRepository = disciplinaRepository;
+        _diaLetivoRepository = diaLetivoRepository;
     }
 
     public async Task<DiarioMaternalDto?> GetDiarioMaternalAsync(int alunoId, int anoLetivoId)
@@ -124,7 +127,10 @@ public class DiarioService
 
     private async Task<GridFrequenciaDto> MontarGridFrequenciaAsync(int alunoId, int turmaId, int anoLetivoId)
     {
-        var frequencias = (await _frequenciaRepository.GetByTurmaAsync(turmaId, anoLetivoId)).ToList();
+        var datasRecuperacao = await _diaLetivoRepository.GetDatasRecuperacaoAsync(turmaId, anoLetivoId);
+        var frequencias = (await _frequenciaRepository.GetByTurmaAsync(turmaId, anoLetivoId))
+            .Where(f => !datasRecuperacao.Contains(f.Data))
+            .ToList();
 
         var mesesNome = new[]
         {
@@ -148,7 +154,15 @@ public class DiarioService
 
             var totalFaltasMes = dias.Values.Count(v => v == false) - diasJustificados.Count;
 
-            return new FrequenciaMesDto(mes, mesesNome[mes], dias, totalFaltasMes, diasJustificados, diasJustificados.Count);
+            var diasRecuperacao = datasRecuperacao
+                .Where(d => d.Month == mes)
+                .Select(d => d.Day)
+                .Order()
+                .ToList();
+
+            return new FrequenciaMesDto(
+                mes, mesesNome[mes], dias, totalFaltasMes,
+                diasJustificados, diasJustificados.Count, diasRecuperacao);
         }).ToList();
 
         var totalFaltas = meses.Sum(m => m.TotalFaltas);

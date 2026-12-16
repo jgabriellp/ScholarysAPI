@@ -7,10 +7,12 @@ namespace SchoolAPI.Services;
 public class FrequenciaService
 {
     private readonly IFrequenciaRepository _repository;
+    private readonly IDiaLetivoRepository _diaLetivoRepository;
 
-    public FrequenciaService(IFrequenciaRepository repository)
+    public FrequenciaService(IFrequenciaRepository repository, IDiaLetivoRepository diaLetivoRepository)
     {
         _repository = repository;
+        _diaLetivoRepository = diaLetivoRepository;
     }
 
     public async Task<IEnumerable<FrequenciaResponseDto>> GetByTurmaAsync(int turmaId, int anoLetivoId)
@@ -105,8 +107,11 @@ public class FrequenciaService
     // Calcula frequência de um aluno em uma turma/ano
     public async Task<decimal> CalcularFrequenciaAsync(int alunoId, int turmaId, int anoLetivoId)
     {
-        var frequencias = await _repository.GetByTurmaAsync(turmaId, anoLetivoId);
-        var totalDias = frequencias.Count();
+        var datasRecuperacao = await _diaLetivoRepository.GetDatasRecuperacaoAsync(turmaId, anoLetivoId);
+        var frequencias = (await _repository.GetByTurmaAsync(turmaId, anoLetivoId))
+            .Where(f => !datasRecuperacao.Contains(f.Data))
+            .ToList();
+        var totalDias = frequencias.Count;
         if (totalDias == 0) return 0;
 
         var diasPresente = frequencias

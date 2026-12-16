@@ -44,6 +44,15 @@ public class DiaLetivoController : ControllerBase
         }
     }
 
+    [HttpPut("{id}/recuperacao")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DefinirRecuperacao(int id, [FromBody] DiaLetivoRecuperacaoRequestDto dto)
+    {
+        var result = await _service.DefinirRecuperacaoAsync(id, dto.Recuperacao);
+        if (result == null) return NotFound();
+        return Ok(result);
+    }
+
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)

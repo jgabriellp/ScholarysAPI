@@ -54,6 +54,26 @@ public class DiaLetivoRepository : IDiaLetivoRepository
         return novas;
     }
 
+    // Datas de recuperação do ano letivo no segmento da turma
+    public async Task<HashSet<DateOnly>> GetDatasRecuperacaoAsync(int turmaId, int anoLetivoId)
+    {
+        var datas = await _context.DiasLetivos
+            .Where(d => d.AnoLetivoId == anoLetivoId
+                && d.Recuperacao
+                && _context.Turmas.Any(t => t.Id == turmaId && t.Segmento == d.Segmento))
+            .Select(d => d.Data)
+            .ToListAsync();
+
+        return datas.ToHashSet();
+    }
+
+    public async Task<DiaLetivo> UpdateAsync(DiaLetivo dia)
+    {
+        _context.DiasLetivos.Update(dia);
+        await _context.SaveChangesAsync();
+        return dia;
+    }
+
     public async Task DeleteAsync(DiaLetivo dia)
     {
         _context.DiasLetivos.Remove(dia);

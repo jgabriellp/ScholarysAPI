@@ -55,11 +55,23 @@ public class DiaLetivoService
         {
             AnoLetivoId = dto.AnoLetivoId,
             Segmento = dto.Segmento,
-            Data = data
+            Data = data,
+            Recuperacao = dto.Recuperacao
         });
 
         var criados = await _repository.CreateLoteAsync(dias);
         return criados.Select(Map);
+    }
+
+    // Marca ou desmarca um dia já cadastrado como recuperação, preservando os relatos.
+    public async Task<DiaLetivoResponseDto?> DefinirRecuperacaoAsync(int id, bool recuperacao)
+    {
+        var dia = await _repository.GetByIdAsync(id);
+        if (dia == null) return null;
+
+        dia.Recuperacao = recuperacao;
+        var atualizado = await _repository.UpdateAsync(dia);
+        return Map(atualizado);
     }
 
     public async Task<bool> DeleteAsync(int id)
@@ -76,6 +88,7 @@ public class DiaLetivoService
         d.AnoLetivoId,
         d.AnoLetivo?.Ano ?? 0,
         d.Data,
-        d.Segmento
+        d.Segmento,
+        d.Recuperacao
     );
 }
