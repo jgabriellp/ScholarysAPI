@@ -68,9 +68,11 @@ public class AlunoRepository : IAlunoRepository
             .FirstOrDefaultAsync();
     }
 
-    // Considera também registros excluídos (soft delete), pois o índice único (UserId, AnoLetivoId) os inclui.
+    // Considera só registros ativos, igual ao índice único parcial (UserId, AnoLetivoId) WHERE Ativo:
+    // um aluno excluído pode ser recadastrado no mesmo ano com o mesmo usuário.
     public async Task<bool> ExisteParaUsuarioNoAnoAsync(int userId, int anoLetivoId, int? ignorarAlunoId = null)
         => await _context.Alunos.AnyAsync(a =>
+            a.Ativo &&
             a.UserId == userId &&
             a.AnoLetivoId == anoLetivoId &&
             (ignorarAlunoId == null || a.Id != ignorarAlunoId));
